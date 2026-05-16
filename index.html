@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Le Sport Bar — Suivi d'exploitation</title>
+<script src="https://accounts.google.com/gsi/client"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#0a0c09;--bg2:#111510;--bg3:#181e15;--card:#141a11;--border:#2a3525;
+  --amber:#e87d1e;--al:#ff9528;--aglow:rgba(232,125,30,0.15);
+  --green:#4db87a;--gl:#6ed494;--gbg:rgba(77,184,122,0.12);
+  --red:#c04040;--rl:#e05050;--rbg:rgba(192,64,64,0.12);
+  --blue:#3a7bd5;--bbg:rgba(58,123,213,0.12);
+  --mint:#7ecba1;--mint-dim:#2a5a3a;
+  --text:#e8ead0;--tm:#6a7a62;--td:#3a4832;
+  --shadow:0 8px 32px rgba(0,0,0,0.5);--r:12px;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Outfit',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
+
+/* LOGIN */
+.login-screen{position:fixed;inset:0;background:radial-gradient(ellipse at center,#0f1a0c,#0a0c09);display:flex;align-items:center;justify-content:center;z-index:2000;flex-direction:column;gap:28px;}
+.login-screen.hidden{display:none;}
+.login-logo{text-align:center;}
+.login-logo .lt{font-family:'Bebas Neue',sans-serif;font-size:2.8rem;letter-spacing:4px;color:var(--al);text-shadow:0 0 30px rgba(232,125,30,0.5);}
+.login-logo .ls{font-size:12px;color:var(--tm);letter-spacing:2px;text-transform:uppercase;margin-top:4px;}
+.login-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:32px 36px;text-align:center;max-width:360px;width:100%;}
+.login-title{font-family:'Bebas Neue',sans-serif;font-size:1.3rem;color:var(--text);margin-bottom:8px;letter-spacing:1px;}
+.login-sub{font-size:13px;color:var(--tm);margin-bottom:24px;line-height:1.6;}
+#g-btn{display:flex;justify-content:center;}
+
+/* HEADER */
+.header{background:linear-gradient(135deg,#0f1a0c,#0a0c09);border-bottom:2px solid var(--mint-dim);padding:0 28px;display:flex;align-items:center;justify-content:space-between;height:56px;position:sticky;top:0;z-index:100;}
+.logo-text{font-family:'Bebas Neue',sans-serif;font-size:1.4rem;letter-spacing:3px;color:var(--al);}
+.logo-sub{font-size:9px;color:var(--tm);letter-spacing:1px;text-transform:uppercase;}
+.header-right{display:flex;align-items:center;gap:8px;}
+.sync-btn{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--tm);background:var(--bg3);border:1px solid var(--border);padding:5px 12px;border-radius:20px;cursor:pointer;transition:all .2s;}
+.sync-btn:hover{border-color:var(--al);color:var(--text);}
+.sync-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+.sync-dot.ok{background:var(--gl);}
+.sync-dot.loading{background:var(--amber);animation:pulse .8s infinite;}
+.sync-dot.error{background:var(--rl);}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.user-pill{display:flex;align-items:center;gap:6px;background:var(--bg3);border:1px solid var(--border);border-radius:20px;padding:4px 10px 4px 4px;font-size:11px;color:var(--tm);}
+.user-avatar{width:22px;height:22px;border-radius:50%;object-fit:cover;}
+.btn-logout{background:none;border:none;color:var(--td);cursor:pointer;font-size:13px;padding:2px 4px;}
+.btn-logout:hover{color:var(--rl);}
+
+/* MAIN */
+.main{padding:20px 28px;max-width:1200px;margin:0 auto;}
+
+/* SEUIL BANNER */
+.seuil-banner{border-radius:var(--r);padding:14px 18px;margin-bottom:20px;font-size:13px;display:flex;align-items:center;gap:12px;}
+.seuil-ok{background:var(--gbg);border:1px solid var(--green);color:var(--gl);}
+.seuil-warn{background:rgba(232,125,30,0.12);border:1px solid var(--amber);color:var(--al);}
+.seuil-bad{background:var(--rbg);border:1px solid var(--red);color:var(--rl);}
+.seuil-icon{font-size:22px;flex-shrink:0;}
+.seuil-text strong{font-size:15px;display:block;margin-bottom:2px;}
+
+/* KPIS */
+.kpi-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:20px;}
+.kpi{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:18px;position:relative;overflow:hidden;}
+.kpi::before{content:'';position:absolute;top:0;left:0;width:3px;height:100%;}
+.kpi.a::before{background:var(--amber)}.kpi.g::before{background:var(--green)}.kpi.r::before{background:var(--red)}.kpi.b::before{background:var(--blue)}
+.kpi-lbl{font-size:10px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--tm);margin-bottom:6px;}
+.kpi-val{font-family:'Bebas Neue',sans-serif;font-size:1.8rem;line-height:1;color:var(--text);}
+.kpi-sub{font-size:11px;color:var(--tm);margin-top:4px;}
+.kpi-trend{font-size:12px;font-weight:600;margin-top:4px;}
+.up{color:var(--gl)}.down{color:var(--rl)}.flat{color:var(--tm)}
+
+/* CHARTS */
+.charts-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:18px;}
+.chart-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:18px;}
+.chart-title{font-size:11px;font-weight:600;color:var(--tm);text-transform:uppercase;letter-spacing:1px;margin-bottom:14px;}
+.chart-wrap{position:relative;height:200px;}
+
+/* TABLE */
+.table-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:18px;margin-bottom:18px;}
+.table-title{font-family:'Bebas Neue',sans-serif;font-size:1.1rem;letter-spacing:2px;color:var(--al);margin-bottom:14px;}
+.tw{overflow-x:auto;}
+table{width:100%;border-collapse:collapse;font-size:12px;}
+thead th{text-align:left;padding:8px 12px;background:var(--bg3);color:var(--tm);font-size:10px;font-weight:600;letter-spacing:1px;text-transform:uppercase;border-bottom:1px solid var(--border);}
+tbody td{padding:9px 12px;border-bottom:1px solid var(--bg3);}
+tbody tr:hover td{background:rgba(255,255,255,0.02);}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:20px;font-size:11px;font-weight:600;}
+.badge-ok{background:var(--gbg);color:var(--gl);}
+.badge-bad{background:var(--rbg);color:var(--rl);}
+.badge-warn{background:rgba(232,125,30,0.12);color:var(--al);}
+.pos{color:var(--gl);font-weight:600;}.neg{color:var(--rl);font-weight:600;}
+
+/* LOADING */
+.loading{display:flex;flex-direction:column;align-items:center;justify-content:center;height:300px;gap:16px;color:var(--tm);}
+.spinner{width:40px;height:40px;border:3px solid var(--border);border-top-color:var(--amber);border-radius:50%;animation:spin .8s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.toast{position:fixed;bottom:20px;right:20px;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px 18px;font-size:13px;color:var(--text);box-shadow:var(--shadow);transform:translateX(120%);transition:transform .3s;z-index:9999;display:flex;align-items:center;gap:8px;}
+.toast.show{transform:translateX(0);}
+.toast.success{border-left:3px solid var(--green);}
+.toast.error{border-left:3px solid var(--red);}
+.toast.info{border-left:3px solid var(--amber);}
+
+footer{text-align:center;padding:16px;font-size:11px;color:var(--td);border-top:1px solid var(--border);}
+
+@media(max-width:768px){
+  .main{padding:14px 16px;}
+  .charts-grid{grid-template-columns:1fr;}
+  .kpi-row{grid-template-columns:1fr 1fr;}
+  .header{padding:0 16px;}
+  .logo-sub{display:none;}
+}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div class="login-screen" id="login-screen">
+  <div class="login-logo">
+    <div class="lt">Le Sport Bar</div>
+    <div class="ls">Suivi d'exploitation</div>
+  </div>
+  <div class="login-card">
+    <div class="login-title">Connexion requise</div>
+    <div class="login-sub">Connectez-vous avec votre compte Google pour accéder aux données de la caisse.</div>
+    <div id="g-btn"></div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app" style="display:none;">
+  <header class="header">
+    <div>
+      <div class="logo-text">Le Sport Bar — Suivi d'exploitation</div>
+      <div class="logo-sub">Données en temps réel depuis Google Sheets</div>
+    </div>
+    <div class="header-right">
+      <div class="sync-btn" onclick="loadData()" id="sync-btn">
+        <div class="sync-dot loading" id="sync-dot"></div>
+        <span id="sync-label">Chargement...</span>
+      </div>
+      <div class="user-pill">
+        <img class="user-avatar" id="user-avatar" src="" alt="">
+        <span id="user-name" style="max-width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></span>
+        <button class="btn-logout" onclick="logout()">✕</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main" id="main-content">
+    <div class="loading" id="loading">
+      <div class="spinner"></div>
+      <span>Chargement des données...</span>
+    </div>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+const CLIENT_ID = '940672653552-inbojbv5arn0v1dmdjke9oa8vm80agpg.apps.googleusercontent.com';
+const SHEET_ID  = '1sVlSE1As-eRoBR-x9Ots0cx-6fC44i_0XXFj2DBs0f8';
+const SCOPES    = 'https://www.googleapis.com/auth/spreadsheets.readonly';
+const SEUIL_HEBDO = 200000;
+const RECETTES_TYPES = new Set(['Entrée','Recettes']);
+const DEPENSES_TYPES = new Set(['Sortie','Dépenses']);
+
+let accessToken = null;
+let userInfo = JSON.parse(localStorage.getItem('sb_suivi_user') || 'null');
+let charts = {};
+let semaines = [];
+
+// ===== AUTH =====
+function initGoogle() {
+  google.accounts.id.initialize({ client_id: CLIENT_ID, callback: onSignIn, auto_select: true });
+  google.accounts.id.renderButton(document.getElementById('g-btn'), { theme:'filled_black', size:'large', locale:'fr' });
+  if (userInfo && localStorage.getItem('sb_suivi_token')) {
+    accessToken = localStorage.getItem('sb_suivi_token');
+    showApp();
+  }
+}
+
+function onSignIn(response) {
+  const payload = JSON.parse(atob(response.credential.split('.')[1]));
+  userInfo = { name: payload.name, email: payload.email, picture: payload.picture };
+  localStorage.setItem('sb_suivi_user', JSON.stringify(userInfo));
+  const tokenClient = google.accounts.oauth2.initTokenClient({
+    client_id: CLIENT_ID, scope: SCOPES,
+    callback: (resp) => {
+      if (resp.error) { toast('Erreur de connexion', 'error'); return; }
+      accessToken = resp.access_token;
+      localStorage.setItem('sb_suivi_token', accessToken);
+      showApp();
+    }
+  });
+  tokenClient.requestAccessToken({ prompt: '' });
+}
+
+function showApp() {
+  document.getElementById('login-screen').classList.add('hidden');
+  document.getElementById('app').style.display = 'block';
+  document.getElementById('user-name').textContent = userInfo?.name || '';
+  document.getElementById('user-avatar').src = userInfo?.picture || '';
+  loadData();
+}
+
+function logout() {
+  google.accounts.id.disableAutoSelect();
+  accessToken = null;
+  localStorage.removeItem('sb_suivi_token');
+  localStorage.removeItem('sb_suivi_user');
+  userInfo = null;
+  document.getElementById('login-screen').classList.remove('hidden');
+  document.getElementById('app').style.display = 'none';
+}
+
+// ===== DATA =====
+async function loadData() {
+  if (!accessToken) return;
+  setSyncStatus('loading', 'Chargement...');
+  try {
+    // Lire toutes les données de la feuille Formulaire
+    const res = await fetch(
+      `https://sheets.googleapis.com/v4/spreadsheets/${SHEET_ID}/values/Formulaire!A:G`,
+      { headers: { 'Authorization': `Bearer ${accessToken}` } }
+    );
+    if (!res.ok) throw new Error('Erreur API Sheets');
+    const data = await res.json();
+    const rows = data.values || [];
+    processRows(rows);
+    const now = new Date().toLocaleTimeString('fr-FR', { hour:'2-digit', minute:'2-digit' });
+    setSyncStatus('ok', `Mis à jour ${now}`);
+    toast('Données chargées', 'success');
+  } catch(e) {
+    setSyncStatus('error', 'Erreur sync');
+    toast('Impossible de charger les données', 'error');
+    console.error(e);
+  }
+}
+
+function setSyncStatus(state, label) {
+  document.getElementById('sync-dot').className = `sync-dot ${state === 'loading' ? 'loading' : state === 'ok' ? 'ok' : 'error'}`;
+  document.getElementById('sync-label').textContent = label;
+}
+
+function parseDate(str) {
+  if (!str) return null;
+  str = str.trim();
+  if (str.includes('/')) {
+    const parts = str.split('/');
+    if (parts.length === 3) {
+      return new Date(parseInt(parts[2]), parseInt(parts[1])-1, parseInt(parts[0]));
+    }
+  }
+  const d = new Date(str);
+  return isNaN(d.getTime()) ? null : d;
+}
+
+function getMonday(d) {
+  const day = d.getDay();
+  const diff = d.getDate() - day + (day === 0 ? -6 : 1);
+  const mon = new Date(d);
+  mon.setDate(diff);
+  return mon;
+}
+
+function processRows(rows) {
+  // Ignorer la première ligne (en-têtes)
+  const weekMap = {};
+  for (let i = 1; i < rows.length; i++) {
+    const row = rows[i];
+    if (!row || row.length < 6) continue;
+    // Col: 0=Horodateur, 1=Date, 2=Type op, 3=Type dépense, 4=Type recette, 5=Montant, 6=Commentaire
+    const dateStr  = row[1];
+    const opType   = (row[2] || '').trim();
+    const depCat   = (row[3] || '').trim();
+    const recCat   = (row[4] || '').trim();
+    const montant  = parseInt((row[5] || '0').replace(/[^0-9]/g,'')) || 0;
+    const cat      = depCat || recCat;
+
+    const date = parseDate(dateStr);
+    if (!date || !montant || !opType) continue;
+
+    const isRec = RECETTES_TYPES.has(opType);
+    const isDep = DEPENSES_TYPES.has(opType);
+    if (!isRec && !isDep) continue;
+
+    const mon = getMonday(new Date(date));
+    const key = mon.toISOString().split('T')[0];
+    if (!weekMap[key]) {
+      weekMap[key] = {
+        monday: mon, key,
+        rec_boissons:0, rec_cuisine:0, rec_autres:0,
+        dep_marche:0, dep_boissons:0, dep_transport:0,
+        dep_salaire:0, dep_enerca:0, dep_eau:0, dep_invest:0, dep_autres:0
+      };
+    }
+    const w = weekMap[key];
+    if (isRec) {
+      if (cat === 'Boissons') w.rec_boissons += montant;
+      else if (cat === 'Cuisine') w.rec_cuisine += montant;
+      else w.rec_autres += montant;
+    } else {
+      if (cat === 'Marché') w.dep_marche += montant;
+      else if (cat === 'Boissons') w.dep_boissons += montant;
+      else if (cat === 'Transport') w.dep_transport += montant;
+      else if (cat === 'Salaire') w.dep_salaire += montant;
+      else if (cat === 'ENERCA') w.dep_enerca += montant;
+      else if (cat === 'Eau') w.dep_eau += montant;
+      else if (cat === 'Investissement') w.dep_invest += montant;
+      else w.dep_autres += montant;
+    }
+  }
+
+  semaines = Object.values(weekMap).sort((a,b) => a.monday - b.monday).map(w => {
+    w.recettes = w.rec_boissons + w.rec_cuisine + w.rec_autres;
+    w.depenses = w.dep_marche + w.dep_boissons + w.dep_transport +
+                 w.dep_salaire + w.dep_enerca + w.dep_eau + w.dep_invest + w.dep_autres;
+    w.solde = w.recettes - w.depenses;
+    const d = w.monday;
+    w.label = `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}`;
+    return w;
+  });
+
+  render();
+}
+
+// ===== RENDER =====
+function fmt(n) { return new Intl.NumberFormat('fr-FR').format(Math.round(n)); }
+
+function render() {
+  const mc = document.getElementById('main-content');
+  mc.innerHTML = `
+    <div id="seuil-banner" class="seuil-banner"></div>
+    <div class="kpi-row" id="kpi-row"></div>
+    <div class="charts-grid">
+      <div class="chart-card"><div class="chart-title">📈 Recettes vs Dépenses — seuil ${fmt(SEUIL_HEBDO)} F</div><div class="chart-wrap"><canvas id="ch-hebdo"></canvas></div></div>
+      <div class="chart-card"><div class="chart-title">💰 Solde net par semaine</div><div class="chart-wrap"><canvas id="ch-solde"></canvas></div></div>
+      <div class="chart-card"><div class="chart-title">🍺 Boissons vs Cuisine (recettes)</div><div class="chart-wrap"><canvas id="ch-rep"></canvas></div></div>
+      <div class="chart-card"><div class="chart-title">📦 Répartition des dépenses</div><div class="chart-wrap"><canvas id="ch-dep"></canvas></div></div>
+    </div>
+    <div class="table-card">
+      <div class="table-title">Détail par semaine</div>
+      <div class="tw"><table>
+        <thead><tr><th>Semaine</th><th>Recettes</th><th>Dépenses</th><th>Solde net</th><th>% seuil</th><th>Statut</th></tr></thead>
+        <tbody id="table-body"></tbody>
+      </table></div>
+    </div>`;
+
+  renderSeuil();
+  renderKPIs();
+  renderCharts();
+  renderTable();
+}
+
+function renderSeuil() {
+  if (!semaines.length) return;
+  const last = semaines[semaines.length - 1];
+  const pct = (last.recettes / SEUIL_HEBDO * 100).toFixed(0);
+  const diff = last.recettes - SEUIL_HEBDO;
+  let cls, icon, msg;
+  if (last.recettes >= SEUIL_HEBDO * 1.2) {
+    cls='seuil-ok'; icon='🟢';
+    msg=`<strong>Excellente semaine — seuil dépassé de ${fmt(diff)} F</strong>Recettes : ${fmt(last.recettes)} F · Seuil : ${fmt(SEUIL_HEBDO)} F`;
+  } else if (last.recettes >= SEUIL_HEBDO) {
+    cls='seuil-ok'; icon='✅';
+    msg=`<strong>Seuil atteint — ${pct}% du seuil</strong>Recettes : ${fmt(last.recettes)} F · Seuil : ${fmt(SEUIL_HEBDO)} F`;
+  } else if (last.recettes >= SEUIL_HEBDO * 0.8) {
+    cls='seuil-warn'; icon='⚠️';
+    msg=`<strong>Attention — il manque ${fmt(-diff)} F pour atteindre le seuil</strong>${pct}% du seuil atteint cette semaine`;
+  } else {
+    cls='seuil-bad'; icon='🔴';
+    msg=`<strong>Seuil non atteint — seulement ${pct}% du seuil</strong>Il manque ${fmt(-diff)} F. Semaine déficitaire.`;
+  }
+  const b = document.getElementById('seuil-banner');
+  b.className = `seuil-banner ${cls}`;
+  b.innerHTML = `<span class="seuil-icon">${icon}</span><div class="seuil-text">${msg}</div>`;
+}
+
+function renderKPIs() {
+  if (!semaines.length) return;
+  const last = semaines[semaines.length-1];
+  const prev = semaines[semaines.length-2];
+  const totalRec = semaines.reduce((s,w)=>s+w.recettes,0);
+  const trend = prev ? ((last.recettes-prev.recettes)/prev.recettes*100).toFixed(1) : null;
+  const semOk = semaines.filter(w=>w.recettes>=SEUIL_HEBDO).length;
+  document.getElementById('kpi-row').innerHTML = `
+    <div class="kpi a">
+      <div class="kpi-lbl">Recettes — dernière semaine</div>
+      <div class="kpi-val" style="font-size:1.5rem">${fmt(last.recettes)}</div>
+      <div class="kpi-sub">FCFA · sem. du ${last.label}</div>
+      ${trend!==null?`<div class="kpi-trend ${parseFloat(trend)>=0?'up':'down'}">${parseFloat(trend)>=0?'▲':'▼'} ${Math.abs(trend)}% vs sem. préc.</div>`:''}
+    </div>
+    <div class="kpi ${last.solde>=0?'g':'r'}">
+      <div class="kpi-lbl">Solde net dernière sem.</div>
+      <div class="kpi-val" style="font-size:1.5rem">${last.solde>=0?'+':''}${fmt(last.solde)}</div>
+      <div class="kpi-sub">FCFA</div>
+    </div>
+    <div class="kpi b">
+      <div class="kpi-lbl">CA total période</div>
+      <div class="kpi-val" style="font-size:1.4rem">${fmt(totalRec)}</div>
+      <div class="kpi-sub">${semaines.length} semaines analysées</div>
+    </div>
+    <div class="kpi ${semOk>=semaines.length*0.6?'g':'a'}">
+      <div class="kpi-lbl">Semaines au-dessus du seuil</div>
+      <div class="kpi-val">${semOk}/${semaines.length}</div>
+      <div class="kpi-sub">seuil ${fmt(SEUIL_HEBDO)} F/sem.</div>
+    </div>`;
+}
+
+function renderCharts() {
+  Object.values(charts).forEach(c=>{try{c.destroy();}catch(e){}});
+  charts={};
+  const labels = semaines.map(w=>w.label);
+  const baseOpts = {
+    responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{ labels:{ color:'#6a7a62', font:{size:10}, boxWidth:10 } } },
+    scales:{
+      y:{ grid:{color:'#1a2018'}, ticks:{color:'#6a7a62',font:{size:10}} },
+      x:{ grid:{display:false}, ticks:{color:'#c8b896',font:{size:10}} }
+    }
+  };
+  const seuilLine = {
+    label:`Seuil (${fmt(SEUIL_HEBDO)} F)`,
+    data:semaines.map(()=>SEUIL_HEBDO),
+    borderColor:'#e05050',borderWidth:2,borderDash:[6,3],
+    pointRadius:0,fill:false,type:'line',order:0
+  };
+  charts.hebdo = new Chart(document.getElementById('ch-hebdo'),{
+    type:'bar',
+    data:{labels,datasets:[
+      {label:'Recettes',data:semaines.map(w=>w.recettes),backgroundColor:'rgba(77,184,122,0.7)',borderRadius:4},
+      {label:'Dépenses',data:semaines.map(w=>w.depenses),backgroundColor:'rgba(192,64,64,0.6)',borderRadius:4},
+      seuilLine
+    ]},
+    options:{...baseOpts,plugins:{...baseOpts.plugins,tooltip:{callbacks:{label:ctx=>` ${ctx.dataset.label}: ${fmt(ctx.raw)} F`}}}}
+  });
+  charts.solde = new Chart(document.getElementById('ch-solde'),{
+    type:'bar',
+    data:{labels,datasets:[{
+      label:'Solde net',
+      data:semaines.map(w=>w.solde),
+      backgroundColor:semaines.map(w=>w.solde>=0?'rgba(77,184,122,0.7)':'rgba(192,64,64,0.6)'),
+      borderRadius:4
+    }]},
+    options:{...baseOpts,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>` Solde: ${fmt(ctx.raw)} F`}}}}
+  });
+  charts.rep = new Chart(document.getElementById('ch-rep'),{
+    type:'line',
+    data:{labels,datasets:[
+      {label:'Boissons',data:semaines.map(w=>w.rec_boissons),borderColor:'#e87d1e',backgroundColor:'rgba(232,125,30,0.1)',fill:true,tension:0.4,pointRadius:4},
+      {label:'Cuisine', data:semaines.map(w=>w.rec_cuisine), borderColor:'#7ecba1',backgroundColor:'rgba(126,203,161,0.1)',fill:true,tension:0.4,pointRadius:4}
+    ]},
+    options:{...baseOpts,plugins:{...baseOpts.plugins,tooltip:{callbacks:{label:ctx=>` ${ctx.dataset.label}: ${fmt(ctx.raw)} F`}}}}
+  });
+  const td = semaines.reduce((s,w)=>({
+    marche:s.marche+w.dep_marche, boissons:s.boissons+w.dep_boissons,
+    transport:s.transport+w.dep_transport, salaire:s.salaire+w.dep_salaire,
+    autres:s.autres+w.dep_enerca+w.dep_eau+w.dep_invest+w.dep_autres
+  }),{marche:0,boissons:0,transport:0,salaire:0,autres:0});
+  charts.dep = new Chart(document.getElementById('ch-dep'),{
+    type:'doughnut',
+    data:{
+      labels:['Marché','Boissons (achat)','Transport','Salaires','Autres'],
+      datasets:[{data:Object.values(td),backgroundColor:['#e87d1e','#3a7bd5','#7ecba1','#c04040','#6a7a62'],borderWidth:2,borderColor:'#141a11'}]
+    },
+    options:{responsive:true,maintainAspectRatio:false,cutout:'60%',
+      plugins:{legend:{position:'right',labels:{color:'#6a7a62',font:{size:10},boxWidth:10}},
+        tooltip:{callbacks:{label:ctx=>` ${ctx.label}: ${fmt(ctx.raw)} F`}}}}
+  });
+}
+
+function renderTable() {
+  document.getElementById('table-body').innerHTML = [...semaines].reverse().map(w=>{
+    const pct=(w.recettes/SEUIL_HEBDO*100).toFixed(0);
+    let badge,statut;
+    if(w.recettes>=SEUIL_HEBDO*1.2){badge='badge-ok';statut='🟢 Excellent';}
+    else if(w.recettes>=SEUIL_HEBDO){badge='badge-ok';statut='✅ OK';}
+    else if(w.recettes>=SEUIL_HEBDO*0.8){badge='badge-warn';statut='⚠️ Attention';}
+    else{badge='badge-bad';statut='🔴 Déficit';}
+    return `<tr>
+      <td>Sem. du ${w.label}</td>
+      <td class="pos">${fmt(w.recettes)} F</td>
+      <td class="neg">-${fmt(w.depenses)} F</td>
+      <td class="${w.solde>=0?'pos':'neg'}">${w.solde>=0?'+':''}${fmt(w.solde)} F</td>
+      <td>${pct}%</td>
+      <td><span class="badge ${badge}">${statut}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+function toast(msg,type='info'){
+  const t=document.getElementById('toast');
+  t.innerHTML=`<span>${type==='success'?'✓':type==='error'?'✕':'ℹ'}</span><span>${msg}</span>`;
+  t.className=`toast ${type}`;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),3000);
+}
+
+// INIT
+window.onGoogleLibraryLoad = initGoogle;
+window.addEventListener('load',()=>{
+  setTimeout(()=>{
+    if(typeof google!=='undefined'&&!document.getElementById('g-btn').hasChildNodes())
+      initGoogle();
+  },800);
+});
+</script>
+</body>
+</html>
